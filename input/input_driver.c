@@ -17249,6 +17249,13 @@ bool input_config_get_sdl3_system_keyboard(void)
    settings_t *settings = config_get_ptr();
    return settings && settings->bools.input_sdl3_system_keyboard;
 }
+
+unsigned input_config_get_sdl3_touchpad_index(void)
+{
+   settings_t *settings = config_get_ptr();
+   return settings ? settings->uints.input_sdl3_touchpad_index
+                   : DEFAULT_INPUT_SDL3_TOUCHPAD_INDEX;
+}
 #endif
 
 /* Sensors are allowed; and they are, until the settings say not. */
