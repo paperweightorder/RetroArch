@@ -241,6 +241,9 @@ typedef struct settings
       unsigned input_socd_horizontal;
       unsigned input_socd_vertical;
       unsigned input_rumble_gain;
+#ifdef HAVE_SDL3
+      unsigned input_sdl3_touchpad_index;
+#endif
       unsigned input_auto_game_focus;
       unsigned input_max_users;
 

@@ -119,6 +119,13 @@ S_UINT_EX(input_socd_vertical, INPUT_SOCD_VERTICAL,
       0, SD_FLAG_ADVANCED, SDESC_RANGE_MINMAX, 0, 0, 4, 1, 0, setting_action_ok_uint, setting_get_string_representation_socd, NULL, NULL, NULL, NULL, ST_UI_TYPE_UINT_COMBOBOX,
       "SOCD Cleaning (Up + Down)",
       "What a core sees of the D-Pad when up and down are held together. 'OFF' passes both on. 'Neutral' gives neither, 'Last Input Priority' the one pressed later, 'First Input Priority' the one pressed first, 'Up Priority' always up.")
+#ifdef HAVE_SDL3
+S_UINT_EX(input_sdl3_touchpad_index, INPUT_SDL3_TOUCHPAD_INDEX,
+      "input_sdl3_touchpad_index",
+      DEFAULT_INPUT_SDL3_TOUCHPAD_INDEX, SD_FLAG_NONE, SDESC_RANGE_MINMAX, 0, 0, 1, 1, 0, setting_action_ok_uint, NULL, NULL, NULL, NULL, NULL, ST_UI_TYPE_UINT_COMBOBOX,
+      "SDL3 Touchpad Index",
+      "Selects which touchpad SDL3 reads from a gamepad. 0 is the first touchpad and 1 is the second. The second touchpad click uses SDL's MISC2 button mapping. Controllers with only one touchpad continue to use the first.")
+#endif
 S_BOOL(input_autodetect_enable, INPUT_AUTODETECT_ENABLE,
       "input_autodetect_enable",
       DEFAULT_INPUT_AUTODETECT_ENABLE, SD_FLAG_ADVANCED, 0, 0,

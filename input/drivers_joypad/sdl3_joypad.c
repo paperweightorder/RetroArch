@@ -49,7 +49,6 @@ typedef struct _sdl3_joypad
     * SDL reports as its _L sensors */
    bool            sensor_accel_l;
    bool            sensor_gyro_l;
-   uint8_t         touch_fingers; /* the first touchpad's, at most two */
 } sdl3_joypad_t;
 
 /**
@@ -369,12 +368,6 @@ static void sdl3_joypad_connect(SDL_JoystickID jid)
       if (pad->sensor_gyro_l && SDL_GamepadHasSensor(gamepad, SDL_SENSOR_GYRO_L))
          SDL_SetGamepadSensorEnabled(gamepad, SDL_SENSOR_GYRO_L, true);
 
-      if (SDL_GetNumGamepadTouchpads(gamepad) > 0)
-      {
-         int fingers        = SDL_GetNumGamepadTouchpadFingers(gamepad, 0);
-         pad->touch_fingers = (uint8_t)(fingers > INPUT_PAD_VIEW_TOUCHES
-               ? INPUT_PAD_VIEW_TOUCHES : fingers > 0 ? fingers : 0);
-      }
    }
 }
 
@@ -845,19 +838,39 @@ static bool sdl3_joypad_get_sensor_input(unsigned pad, unsigned id, float *value
 static bool sdl3_joypad_get_touchpad(unsigned pad, input_pad_view_t *view)
 {
    unsigned i;
+   unsigned touchpad_index;
+   int num_touchpads;
+   int num_fingers;
    uint8_t down = 0;
+   SDL_GamepadButton touchpad_button;
    SDL_Gamepad *gamepad;
 
-   if (     pad >= MAX_USERS
-         || !(gamepad = sdl3_joypads[pad].gamepad)
-         || !sdl3_joypads[pad].touch_fingers)
+   if (pad >= MAX_USERS || !(gamepad = sdl3_joypads[pad].gamepad))
       return false;
 
-   for (i = 0; i < sdl3_joypads[pad].touch_fingers; i++)
+   num_touchpads = SDL_GetNumGamepadTouchpads(gamepad);
+   if (num_touchpads <= 0)
+      return false;
+
+   touchpad_index = input_config_get_sdl3_touchpad_index();
+   if (touchpad_index >= (unsigned)num_touchpads)
+      touchpad_index = 0;
+
+   num_fingers = SDL_GetNumGamepadTouchpadFingers(gamepad, (int)touchpad_index);
+   if (num_fingers <= 0)
+      return false;
+   if (num_fingers > INPUT_PAD_VIEW_TOUCHES)
+      num_fingers = INPUT_PAD_VIEW_TOUCHES;
+
+   /* SDL's current dual-touchpad mapping uses MISC2 for the second click. */
+   touchpad_button = touchpad_index == 1
+      ? SDL_GAMEPAD_BUTTON_MISC2 : SDL_GAMEPAD_BUTTON_TOUCHPAD;
+
+   for (i = 0; i < (unsigned)num_fingers; i++)
    {
       bool on;
       float x, y;
-      if (     SDL_GetGamepadTouchpadFinger(gamepad, 0, (int)i, &on, &x, &y, NULL)
+      if (     SDL_GetGamepadTouchpadFinger(gamepad, (int)touchpad_index, (int)i, &on, &x, &y, NULL)
             && on)
       {
          /* 0..1 across, as -0x7fff..0x7fff */
@@ -868,7 +881,7 @@ static bool sdl3_joypad_get_touchpad(unsigned pad, input_pad_view_t *view)
          down           |= (uint8_t)(1 << i);
       }
    }
-   if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_TOUCHPAD))
+   if (SDL_GetGamepadButton(gamepad, touchpad_button))
       down |= INPUT_PAD_TOUCH_PRESS;
    view->touch_down = down;
    return true;
