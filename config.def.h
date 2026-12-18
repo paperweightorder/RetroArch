@@ -2072,6 +2072,7 @@
 #else
 #define DEFAULT_INPUT_SDL3_SYSTEM_KEYBOARD false
 #endif
+#define DEFAULT_INPUT_SDL3_TOUCHPAD_INDEX 0
 
 /* Automatically enable game focus when running or
  * resuming content */
