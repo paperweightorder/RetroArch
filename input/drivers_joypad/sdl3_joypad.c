@@ -49,8 +49,6 @@ typedef struct _sdl3_joypad
     * SDL reports as its _L sensors */
    bool            sensor_accel_l;
    bool            sensor_gyro_l;
-   uint8_t         touchpad_index; /* SDL touchpad index: left first */
-   uint8_t         touch_fingers;  /* selected touchpad, at most two */
 } sdl3_joypad_t;
 
 /**
@@ -144,11 +142,6 @@ static bool sdl3_joypad_has_pressure_axes(SDL_Joystick *joypad,
    return vendor  == 0x054c
        && product == 0x0268
        && SDL_GetNumJoystickAxes(joypad) > SDL_GAMEPAD_AXIS_COUNT;
-}
-
-static bool sdl3_joypad_is_steam_controller_2026(int32_t vendor, int32_t product)
-{
-   return vendor == 0x28de && product >= 0x1302 && product <= 0x1305;
 }
 
 static bool sdl3_joypad_set_rumble_gain(unsigned pad, unsigned gain)
@@ -375,24 +368,6 @@ static void sdl3_joypad_connect(SDL_JoystickID jid)
       if (pad->sensor_gyro_l && SDL_GamepadHasSensor(gamepad, SDL_SENSOR_GYRO_L))
          SDL_SetGamepadSensorEnabled(gamepad, SDL_SENSOR_GYRO_L, true);
 
-      {
-         int num_touchpads = SDL_GetNumGamepadTouchpads(gamepad);
-
-         /* SDL reports the Steam Controller (2026) touchpads left-to-right.
-          * Use the right touchpad on that device, keeping the left as the
-          * default for all other gamepads. */
-         if (sdl3_joypad_is_steam_controller_2026(vendor, product)
-               && num_touchpads > 1)
-            pad->touchpad_index = 1;
-
-         if (num_touchpads > pad->touchpad_index)
-         {
-            int fingers = SDL_GetNumGamepadTouchpadFingers(
-                  gamepad, pad->touchpad_index);
-            pad->touch_fingers = (uint8_t)(fingers > INPUT_PAD_VIEW_TOUCHES
-                  ? INPUT_PAD_VIEW_TOUCHES : fingers > 0 ? fingers : 0);
-         }
-      }
    }
 }
 
@@ -863,25 +838,38 @@ static bool sdl3_joypad_get_sensor_input(unsigned pad, unsigned id, float *value
 static bool sdl3_joypad_get_touchpad(unsigned pad, input_pad_view_t *view)
 {
    unsigned i;
+   unsigned touchpad_index;
+   int num_touchpads;
+   int num_fingers;
    uint8_t down = 0;
-   uint8_t touchpad_index;
    SDL_GamepadButton touchpad_button;
    SDL_Gamepad *gamepad;
 
-   if (     pad >= MAX_USERS
-         || !(gamepad = sdl3_joypads[pad].gamepad)
-         || !sdl3_joypads[pad].touch_fingers)
+   if (pad >= MAX_USERS || !(gamepad = sdl3_joypads[pad].gamepad))
       return false;
 
-   touchpad_index = sdl3_joypads[pad].touchpad_index;
+   num_touchpads = SDL_GetNumGamepadTouchpads(gamepad);
+   if (num_touchpads <= 0)
+      return false;
+
+   touchpad_index = input_config_get_sdl3_touchpad_index();
+   if (touchpad_index >= (unsigned)num_touchpads)
+      touchpad_index = 0;
+
+   num_fingers = SDL_GetNumGamepadTouchpadFingers(gamepad, (int)touchpad_index);
+   if (num_fingers <= 0)
+      return false;
+   if (num_fingers > INPUT_PAD_VIEW_TOUCHES)
+      num_fingers = INPUT_PAD_VIEW_TOUCHES;
+
    touchpad_button = touchpad_index == 1
       ? SDL_GAMEPAD_BUTTON_MISC2 : SDL_GAMEPAD_BUTTON_TOUCHPAD;
 
-   for (i = 0; i < sdl3_joypads[pad].touch_fingers; i++)
+   for (i = 0; i < (unsigned)num_fingers; i++)
    {
       bool on;
       float x, y;
-      if (     SDL_GetGamepadTouchpadFinger(gamepad, touchpad_index, (int)i, &on, &x, &y, NULL)
+      if (     SDL_GetGamepadTouchpadFinger(gamepad, (int)touchpad_index, (int)i, &on, &x, &y, NULL)
             && on)
       {
          /* 0..1 across, as -0x7fff..0x7fff */
