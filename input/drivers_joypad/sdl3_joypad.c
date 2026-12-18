@@ -862,6 +862,7 @@ static bool sdl3_joypad_get_touchpad(unsigned pad, input_pad_view_t *view)
    if (num_fingers > INPUT_PAD_VIEW_TOUCHES)
       num_fingers = INPUT_PAD_VIEW_TOUCHES;
 
+   /* SDL's current dual-touchpad mapping uses MISC2 for the second click. */
    touchpad_button = touchpad_index == 1
       ? SDL_GAMEPAD_BUTTON_MISC2 : SDL_GAMEPAD_BUTTON_TOUCHPAD;
 
